@@ -1,0 +1,40 @@
+// JSGo feature tour: template literals, enums, match, and for-in.
+
+enum Color { Red; Green; Blue; }
+
+enum Shape { Circle(float64); Rect(float64, float64); Point; }
+
+function describe(s: Shape): string {
+    match (s) {
+        case Shape.Circle(r):
+            return `circle r=${r}`;
+        case Shape.Rect(w, h):
+            return `rect area=${w * h}`;
+        case Shape.Point:
+            return "point";
+    }
+    return "?";
+}
+
+function main() {
+    // Template literals
+    let name = "world";
+    println(`hello ${name}`);
+
+    // Enums + exhaustive match
+    println(describe(Shape.Circle(1.5)));
+    println(describe(Shape.Rect(2.0, 3.0)));
+    println(describe(Shape.Point));
+
+    // Unit enum
+    let c = Color.Green;
+    println(c);
+
+    // for-in over arrays
+    let nums = [1, 2, 3, 4];
+    let sum: int32 = 0;
+    for (n in nums) {
+        sum = sum + n;
+    }
+    println(`sum=${sum}`);
+}
