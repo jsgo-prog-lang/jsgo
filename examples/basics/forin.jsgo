@@ -5,13 +5,13 @@ enum Color { Red; Green; Blue; }
 enum Shape { Circle(float64); Rect(float64, float64); Point; }
 
 function describe(s: Shape): string {
-    match (s) {
-        case Shape.Circle(r):
-            return `circle r=${r}`;
-        case Shape.Rect(w, h):
-            return `rect area=${w * h}`;
-        case Shape.Point:
-            return "point";
+    match(s) {
+    case Shape.Circle(r):
+        return `circle r=${r}`;
+    case Shape.Rect(w, h):
+        return `rect area=${w * h}`;
+    case Shape.Point:
+        return "point";
     }
     return "?";
 }

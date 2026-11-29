@@ -22,12 +22,12 @@ no `PATH` change (see [Editor support](#editor-support)).
 
 | Target | Download |
 | --- | --- |
-| Windows (x86-64) | [⬇ **MSI installer**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo-0.3.1-windows-x64.msi) |
-| macOS (Apple silicon) | [⬇ **.pkg installer**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo-0.3.1-darwin-arm64.pkg) |
-| macOS (Intel) | [⬇ **.pkg installer**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo-0.3.1-darwin-amd64.pkg) |
-| Linux (x86-64) | [⬇ **.deb package**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo_0.3.1_amd64.deb) |
-| Linux (aarch64) | [⬇ **.deb package**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo_0.3.1_arm64.deb) |
-| **VS Code** (Windows, macOS, Linux) | [⬇ **.vsix extension**](https://github.com/jsgo-prog-lang/jsgo/releases/download/v0.3.1/jsgo-lang-0.3.1.vsix) |
+| Windows (x86-64) | [⬇ **MSI installer**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo-0.3.2-windows-x64.msi) |
+| macOS (Apple silicon) | [⬇ **.pkg installer**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo-0.3.2-darwin-arm64.pkg) |
+| macOS (Intel) | [⬇ **.pkg installer**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo-0.3.2-darwin-amd64.pkg) |
+| Linux (x86-64) | [⬇ **.deb package**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo_0.3.2_amd64.deb) |
+| Linux (aarch64) | [⬇ **.deb package**](https://github.com/jsgo-prog-lang/jsgo/raw/main/installers/jsgo_0.3.2_arm64.deb) |
+| **VS Code** (Windows, macOS, Linux) | [⬇ **.vsix extension**](https://github.com/jsgo-prog-lang/jsgo/releases/download/v0.3.2/jsgo-lang-0.3.2.vsix) |
 
 > ⚠️ **Unsigned installers.** Microsoft Defender SmartScreen and macOS
 > Gatekeeper warn on first run because the installers are not
@@ -50,7 +50,7 @@ LICENSE      MIT
 
 ### Windows
 
-Open `installers/jsgo-0.3.1-windows-x64.msi`. It installs
+Open `installers/jsgo-0.3.2-windows-x64.msi`. It installs
 `jsgo.exe` under `Program Files\JSGo` and adds that directory to your
 `PATH`, so a new shell picks it up immediately.
 
@@ -62,7 +62,7 @@ this file. Choose **More info → Run anyway**. To clear the mark from
 PowerShell first:
 
 ```powershell
-Unblock-File .\jsgo-0.3.1-windows-x64.msi
+Unblock-File .\jsgo-0.3.2-windows-x64.msi
 ```
 
 On Windows 11 with **Smart App Control** enabled, unsigned files are
@@ -71,8 +71,8 @@ be re-enabled once turned off, so disable it before installing.
 
 ### macOS
 
-Open `installers/jsgo-0.3.1-darwin-arm64.pkg` on Apple silicon or
-`jsgo-0.3.1-darwin-amd64.pkg` on Intel. It installs `jsgo` to
+Open `installers/jsgo-0.3.2-darwin-arm64.pkg` on Apple silicon or
+`jsgo-0.3.2-darwin-amd64.pkg` on Intel. It installs `jsgo` to
 `/usr/local/bin` and the documentation to
 `/usr/local/share/doc/jsgo/`.
 
@@ -89,7 +89,7 @@ a malware finding about this file. Three ways to install anyway:
 
 2. **Remove the quarantine flag, then double-click.** In a terminal:
    ```sh
-   xattr -d com.apple.quarantine jsgo-0.3.1-darwin-arm64.pkg
+   xattr -d com.apple.quarantine jsgo-0.3.2-darwin-arm64.pkg
    ```
    (use the `darwin-amd64` name on Intel). This clears the download
    mark; Gatekeeper then treats the file like a locally built one.
@@ -99,7 +99,7 @@ a malware finding about this file. Three ways to install anyway:
 
 3. **Install from the terminal (bypasses Gatekeeper entirely).**
    ```sh
-   sudo installer -pkg jsgo-0.3.1-darwin-arm64.pkg -target /
+   sudo installer -pkg jsgo-0.3.2-darwin-arm64.pkg -target /
    ```
    This is the most reliable route and is the one to use in scripts
    and CI. It does not prompt for confirmation.
@@ -111,8 +111,8 @@ After any of the three, `jsgo` is on your `PATH` in a new shell.
 Install the package for your architecture with your package manager:
 
 ```sh
-sudo dpkg -i installers/jsgo_0.3.1_amd64.deb   # x86-64
-sudo dpkg -i installers/jsgo_0.3.1_arm64.deb   # aarch64
+sudo dpkg -i installers/jsgo_0.3.2_amd64.deb   # x86-64
+sudo dpkg -i installers/jsgo_0.3.2_arm64.deb   # aarch64
 ```
 
 It installs `jsgo` to `/usr/bin/jsgo` and the documentation to
@@ -475,7 +475,7 @@ nothing to `npm install` — a `.jsgo` program builds and runs on the
 extension alone.
 
 **Install it.** Download
-[`jsgo-lang-0.3.1.vsix`](https://github.com/jsgo-prog-lang/jsgo/releases/download/v0.3.1/jsgo-lang-0.3.1.vsix)
+[`jsgo-lang-0.3.2.vsix`](https://github.com/jsgo-prog-lang/jsgo/releases/download/v0.3.2/jsgo-lang-0.3.2.vsix)
 from the table above, then either:
 
 - **From the GUI** — open the Command Palette (`Ctrl`/`Cmd` + `Shift` +
@@ -483,7 +483,7 @@ from the table above, then either:
 - **From a terminal**, with the file in your current directory:
 
   ```sh
-  code --install-extension jsgo-lang-0.3.1.vsix
+  code --install-extension jsgo-lang-0.3.2.vsix
   ```
 
 **What you get:** syntax highlighting and snippets for `.jsgo`,

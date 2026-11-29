@@ -217,6 +217,7 @@ password/token case needs no byte plumbing; encode raw bytes with
 
 | Function | Signature | Behaviour |
 | --- | --- | --- |
+| `crypto.sha1`    | `(text: string) -> string` | FIPS 180-4, 40 hex digits (needed for WebSocket handshakes) |
 | `crypto.sha256` | `(text: string) -> string` | FIPS 180-4, 64 hex digits |
 | `crypto.sha512` | `(text: string) -> string` | FIPS 180-4, 128 hex digits |
 | `crypto.hmacSha256` | `(key: string, text: string) -> string` | RFC 4210/4231; a key longer than 64 bytes is hashed first |
@@ -385,6 +386,14 @@ next request.
 | Function | Signature | Behaviour |
 | --- | --- | --- |
 | `http.serve` | `(addr: string, handler: function(Request): Response) -> Result<int32, string>` | binds, spawns the accept loop, returns the listener handle; address errors are the same as `net.listen` |
+
+### WebSocket (`ws`)
+
+| Function | Signature | Notes |
+|---|---|---|
+| `ws.serve` | `(addr: string, handler: function(int32, string): void) -> Result<int32, string>` | binds a WebSocket server; handler is called per text message with (conn, message) |
+| `ws.send` | `(conn: int32, message: string) -> Result<int32, string>` | sends a text frame |
+| `ws.close` | `(conn: int32) -> void` | closes the connection |
 
 The handler receives a builtin `Request` value and returns a
 builtin `Response`; both are ordinary struct values (constructors,
