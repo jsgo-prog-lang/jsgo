@@ -475,8 +475,8 @@ nothing to `npm install` — a `.jsgo` program builds and runs on the
 extension alone.
 
 **Install it.** Download
-[`jsgo-lang-0.3.2.vsix`](https://github.com/jsgo-prog-lang/jsgo/releases/download/v0.3.2/jsgo-lang-0.3.2.vsix)
-from the table above, then either:
+`jsgo-lang-0.3.2.vsix` from the `extension/` folder of this
+repository (or from the release link in the table above), then either:
 
 - **From the GUI** — open the Command Palette (`Ctrl`/`Cmd` + `Shift` +
   `P`), run **Extensions: Install from VSIX…**, and pick the file; or
