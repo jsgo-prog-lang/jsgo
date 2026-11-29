@@ -497,15 +497,23 @@ Generics are unconstrained (`<T>`) and monomorphized at compile time.
 ### async / await
 
 ```jsgo
+import "time";
+
 async function fetch(): int32 {
     time.sleep(100);
     return 42;
 }
 
-function main() {
+async function run(): void {
     let t = fetch();       // spawns a Task<int32>
     let v = await t;       // 42
     println(v);
+}
+
+function main() {
+    // main is synchronous; spawn the async work.
+    go run();
+    time.sleep(200);
 }
 ```
 
