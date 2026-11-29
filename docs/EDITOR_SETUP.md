@@ -10,7 +10,7 @@ ways to get automatic feedback, in increasing order of formality:
 | `jsgo watch` | Re-checks in your terminal whenever a `.jsgo` file changes | Nothing to install |
 | Editor on-save task | Errors appear in the **Problems panel** and jump you to the line, on every save | One extension |
 | Language server (`jsgo lsp`) | Diagnostics whenever the buffer changes — no save required — plus hover with signatures/doc comments and go-to-definition across the project | Built into the toolchain — see below |
-| VS Code extension | Everything the language server gives, plus highlighting, snippets, run/build/check/lint/format commands — one install, no configuration | Marketplace, or `code --install-extension` — see below |
+| VS Code extension | Everything the language server gives, plus highlighting, snippets, run/build/check/lint/format commands — one install, no configuration | `.vsix` from the Releases page — see below |
 
 ## Prerequisite: `jsgo` on your PATH
 
@@ -136,13 +136,20 @@ pick are still offered while the line does not yet parse.
 
 ## The VS Code extension (shipped)
 
-The Marketplace carries the extension as
-[`jsgo.jsgo-lang`](https://marketplace.visualstudio.com/items?itemName=jsgo.jsgo-lang).
-Install it from there, or from the command line:
+The extension ships as a single `.vsix` file —
+`jsgo-lang-<version>.vsix` — on the
+[Releases page](https://github.com/jsgo-prog-lang/jsgo/releases).
+It is **not** published to the VS Code Marketplace, so
+`code --install-extension jsgo.jsgo-lang` will not find it.
+
+Download the file, then install it either from a terminal:
 
 ```sh
-code --install-extension jsgo.jsgo-lang
+code --install-extension jsgo-lang-<version>.vsix
 ```
+
+…or from the GUI: open the Command Palette (`Ctrl`/`Cmd` + `Shift` +
+`P`), run **Extensions: Install from VSIX…**, and pick the file.
 
 The extension's project home is
 [github.com/jsgo-prog-lang/jsgo](https://github.com/jsgo-prog-lang/jsgo),

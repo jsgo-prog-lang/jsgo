@@ -104,7 +104,8 @@ go_stmt     = "go" expr ";" ;               (* expr must be a call:
 if_stmt     = "if" expr block [ "else" (if_stmt | block) ] ;
 while_stmt  = "while" expr block ;
 for_stmt    = "for" [ "(" ] (";" | let_decl | simple_stmt ";")
-              [ expr ] ";" [ simple_stmt ] [ ")" ] block ;
+              [ expr ] ";" [ simple_stmt ] [ ")" ] block
+            | "for" IDENT "in" expr block ;   (* arrays only; maps have no iterator *)
                 (* the ")" pairs with the "("; the init clause is empty,
                    a let declaration, or an assignment / increment /
                    expression statement *)
@@ -600,6 +601,42 @@ let inc: function(int32): int32 = x => x + 1; // bare param from context
   A plain function used as a value (`let f = add;`) never captures —
   it pairs with a generated thunk.
 
+## Enums
+
+`enum Name { Variant; Variant(T1, T2); }` declares a closed set of
+variants. A variant with no payload is a plain integer constant
+(`Color.Red` → its ordinal); a variant with a payload is a tagged
+value of a synthesised struct whose `tag` field selects the live
+variant. Construction uses call syntax only on data variants:
+`Shape.Circle(1.5)`.
+
+```jsgo
+enum Color { Red; Green; Blue; }
+enum Shape { Circle(float64); Rect(float64, float64); Point; }
+
+function describe(s: Shape): string {
+    match (s) {
+        case Shape.Circle(r):
+            return "circle r=" + string(r);
+        case Shape.Rect(w, h):
+            return "rect area=" + string(w * h);
+        case Shape.Point:
+            return "point";
+    }
+    return "?";
+}
+```
+
+## `match`
+
+`match (expr) { case ...: ... default: ... }` is a contextual keyword:
+`match` is only a statement head when followed by `(...) {`, so a method
+or variable may still be named `match` (JSGoFrame relies on this). Arms
+are either value patterns (`case 1:`, `case Color.Red:`) or variant
+patterns (`case Shape.Circle(r):`), the latter binding the payload. When
+every arm is a variant pattern of one enum, the match must be exhaustive
+or carry a `default:` (`E0224` otherwise). There is no fallthrough.
+
 ## Multi-return values
 
 A function may declare a result list of two or more types; `return`
@@ -656,6 +693,23 @@ field reads — no user method may be declared on a Result receiver,
 `E0104`). `Ok`/`Error` without a Result expectation is `E0221`;
 payload mismatch is `E0201`; `value` on a failed Result yields the
 zero value of `T` — check `isOk` first.
+
+## `?` (Result propagation)
+
+Inside a function returning `Result<T, E>`, `expr?` evaluates `expr`
+(which must be `Result<U, E>` for some `U`) and, when it is a failure,
+immediately returns `Error(err)` from the enclosing function; otherwise
+the value payload is used in place. `?` may only appear where the
+enclosing function's result type is a Result whose error type matches
+(`E0201`/`E0011` otherwise), and the operand must itself be a Result
+(`E0201`):
+
+```jsgo
+function parseOrZero(s: string): Result<int32, string> {
+    let n = strconv.parseInt(s)?;   // returns early on failure
+    return Ok(n + 1);
+}
+```
 
 ## `defer`
 
@@ -879,8 +933,9 @@ types" above).
 ## Deliberately not in the grammar (v0.2)
 
 Top-level variables, nested functions, object literals, destructuring,
-spread/rest, `for-of`/`for-in` loops, and `try/catch`. All
-are planned; none parse today, and each raises a diagnostic rather than
-being silently ignored. (Array and map literals *do* parse — see
-above. Generics were removed from this list when they shipped — see
-"Generic declarations" above.)
+spread/rest, and `try/catch`. All are planned; none parse today, and
+`for-in` over arrays shipped (see "For statements" above) — `for-in`
+over maps and `for-of` remain unimplemented. `try/catch` stays excluded;
+error propagation uses the `?` operator on `Result<T, E>` (see below).
+(Array and map literals *do* parse — see above. Generics and enums were
+removed from this list when they shipped.)

@@ -340,6 +340,7 @@ p.x = 5;  p.y += 1;      // struct field assignment (chains: p.a.b)
 if cond { ... } else if cond { ... } else { ... }
 while cond { ... }
 for (init; cond; post) { ... }   // parentheses optional
+for (x in arr) { ... }         // arrays only
 switch x {               // tag may be parenthesized; no fallthrough
 case 0, 1: ...
 default: ...
@@ -574,6 +575,11 @@ The synthesized nominal types complete the core:
   `Error` is a builtin alias of `string`, so `Result<float64, Error>`
   and `Result<float64, string>` are the same type, and `struct Error`
   or `class Error` is `E0103`.
+- **`?`** — inside a function returning `Result<T, E>`, `expr?`
+  propagates a failed `Result<U, E>` by immediately returning
+  `Error(err)`; otherwise the value payload is used in place. The
+  operand must be a Result and the enclosing function must return a
+  matching Result (`E0201`/`E0011` otherwise).
 - **`Task<T>`, `Channel<T>`, `Context`** — the builtin concurrency
   handles. A `Task<T>` comes only from calling an `async` function
   and is consumed by `await` (§4); `Channel<T>` is built by
@@ -630,7 +636,7 @@ a dot (`errors.new`), following JavaScript's `obj.new` grammar.
 The following are reserved keywords. Using them produces a targeted
 `E0020` diagnostic with a planned-release note, never a silent misparse or
 a confusing cascade: `chan` (the help points at `Channel<T>`),
-`range`, `enum`, `type`. Template strings (backticks) are likewise
+`range`, `type`. `enum` is now implemented (see §3.4). Template strings (backticks) are likewise
 reserved (`E0020`). `func`, the former spelling of `function`, also
 stays reserved: it always produces a targeted error with a `function`
 help (`E0010` in declaration position, `E0006` in type position).
