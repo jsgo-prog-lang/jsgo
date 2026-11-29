@@ -576,7 +576,8 @@ function main() {
 import "strings";
 import "strconv";
 import { greet } from "./greet.jsgo";      // ES6 file import
-import * as ns from "github.com/owner/repo"; // package import
+import * as ns from "github.com/owner/repo"; // package import (full path)
+import "JSGoFrame";                          // short package name (after jsgo get)
 ```
 
 Standard modules: `strings`, `strconv`, `math`, `errors`, `os`,
