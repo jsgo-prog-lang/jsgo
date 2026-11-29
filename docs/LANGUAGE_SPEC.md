@@ -51,7 +51,7 @@ in `.jsgo` refers to a source file in the program:
   alias `c`) the target file's top-level declarations — plain
   functions, structs, classes, and interfaces (`E0105` if the file has
   no such declaration). Aliases may be used in every position,
-  including types (`let p: P = ...`, `new C`, `let f = plus;`), and
+  including types (`let p: P = ...`, `new C()`, `let f = plus;`), and
   are program-wide like every other top-level name; a local variable
   of the same name shadows the alias. An alias that collides with an
   existing declaration, a builtin type, a builtin function
@@ -113,7 +113,7 @@ struct Point {
 - The return type may be omitted and defaults to `void`. A result
   list of two or more types — `function swap(a: int32, b: int32):
   (int32, int32)` — makes the function multi-result: `return a, b;`
-  supplies one value per type, `return f;` forwards a call with a
+  supplies one value per type, `return f();` forwards a call with a
   matching list (counts `E0204`, components `E0201`,
   multi-value in a single-value position `E0220`).
 - Parameters require type annotations; a parameter may use a result
@@ -164,7 +164,7 @@ function (p: Point) scale(k: int32): Point {
   `function (p: *Point) shift(dx: int32) { ... }` (§5), which mutates
   the pointee. Receiver kinds match exactly at call sites: a value
   receiver is called on values, a pointer receiver only on `*T`
-  (`E0201` on mismatch — write `(*q).m` or `(&x).m` explicitly);
+  (`E0201` on mismatch — write `(*q).m()` or `(&x).m()` explicitly);
   classes reject `*C` receivers (`E0104`) because class references are
   already pointers.
 - Method calls use the same syntax as field access: `p.scale(2)`.
@@ -184,7 +184,7 @@ class User extends Base {
         this.id = id;
         this.name = name;
     }
-    public getName: string {
+    public getName(): string {
         return this.name;
     }
 }
@@ -207,7 +207,7 @@ class User extends Base {
   its parent's constructor takes parameters (`E0204`), and a class
   with class-typed fields but no constructor is `E0210`.
 - `super(...)` constructs the parent (first statement when written;
-  otherwise an implicit zero-argument `super`), and
+  otherwise an implicit zero-argument `super()`), and
   `super.method(args)` calls the parent implementation. Both require
   `extends` (`E0011`).
 - Class references are never null: a valueless class-typed `let` is
@@ -216,7 +216,7 @@ class User extends Base {
   classes only; unrelated `E0202`); classes are not printable
   (`E0213`), not conditions (`E0203`), and not map keys (`E0202`).
 - Interfaces are implemented (properties and `extends`
-  added by): `interface Name { count: int32; m: T; }` declares
+  added by): `interface Name { count: int32; m(): T; }` declares
   a structural type — named properties with types plus methods — and
   `interface Child extends Parent { ... }` inherits every member of
   the listed interfaces recursively (unknown/non-interface `E0104`,
@@ -233,7 +233,7 @@ class User extends Base {
   calls dispatch dynamically through the instance's vtable, so
   subclass overrides win. Interface values are never null (`E0218`),
   not printable/comparable/conditions/map keys
-  (`E0213`/`E0202`/`E0203`/`E0202`), and `new I` is `E0201`. Full
+  (`E0213`/`E0202`/`E0203`/`E0202`), and `new I()` is `E0201`. Full
   rules: `TYPE_SYSTEM.md` §Interface types.
 - **Static class members**: `static` fields hold class-wide
   storage zero-initialized before `main` (never `void` `E0201`, never
@@ -247,8 +247,8 @@ class User extends Base {
 - **Abstract classes**: `abstract class A` declares
   signature-only methods (`E0011` for misuse such as an abstract
   method in a concrete class or an abstract constructor) and is never
-  constructible (`new A` → `E0201`). Every concrete subclass must
-  implement the inherited abstract methods (`E0204`); `super.m` on
+  constructible (`new A()` → `E0201`). Every concrete subclass must
+  implement the inherited abstract methods (`E0204`); `super.m()` on
   an abstract parent method is `E0011` (no implementation exists).
   Full rules: `SYNTAX.md` §Static members and abstract classes.
 
@@ -271,7 +271,7 @@ struct Box<T> {
 }
 
 interface Container<T> {
-    get: T;
+    get(): T;
 }
 ```
 
@@ -311,7 +311,7 @@ interface Container<T> {
   interface-typed slots (§2 above); calling a generic interface is
   `E0011`. Methods stay non-generic (no type parameters on a
   receiver's method), but a receiver may name an instance type:
-  `function (b: Box<int32>) twice: int32 { ... }`. A receiver that
+  `function (b: Box<int32>) twice(): int32 { ... }`. A receiver that
   *is* the bare template — `Box` or `*Box` — or reuses the template's
   own type parameter — `Box<T>` — is `E0011` with concrete-receiver
   help (one diagnostic, no cascade); only materialized instances and
@@ -322,7 +322,7 @@ interface Container<T> {
 - Constraints on type parameters (`where`-style) are not in the
   language yet — reserved for future work.
 
-The entry point of an executable is a top-level `function main` with no
+The entry point of an executable is a top-level `function main()` with no
 parameters and result `void` (`E0500` otherwise).
 
 ## 3. Statements
@@ -330,7 +330,7 @@ parameters and result `void` (`E0500` otherwise).
 ```jsgo
 let x: int32 = 0;        // mutable binding, type inferred if omitted
 const s: string = "hi";  // immutable binding
-let a, b = f;          // multi-value declaration (types from the values)
+let a, b = f();          // multi-value declaration (types from the values)
 let a, b = 1, "two";     // or from a value list
 x = 1;                   // assignment
 x += 1;                  // compound assignment: + - * / %
@@ -347,10 +347,10 @@ default: ...
 }
 break; continue; return value;
 return a, b;             // one value per result-list type
-defer cleanup;         // register a call for function exit (LIFO)
+defer cleanup();         // register a call for function exit (LIFO)
 go worker(arg);          // spawn a task running a named call
 select {                 // wait for one ready channel arm
-case let v = ch.recv: ...
+case let v = ch.recv(): ...
 case ch.send(v): ...
 default: ...             // optional: runs when nothing is ready
 }
@@ -366,7 +366,7 @@ default: ...             // optional: runs when nothing is ready
   annotation on a multi-value `let`, and target lists containing
   `a[i]`/`p.x` are `E0011` (the parser suggests the fixed spelling).
   Inference never binds a multi-value result to a single variable
-  (`E0220`); annotate the tuple instead: `let t: (A, B) = f;`.
+  (`E0220`); annotate the tuple instead: `let t: (A, B) = f();`.
 - Every variable must be assigned before it is read (`E0210`,
   definite-assignment analysis). A field assignment requires the base
   variable to be assigned first — construct the whole struct before
@@ -402,7 +402,7 @@ multi-line templates are allowed; escapes and nested templates work.
   must be a call expression (`E0011`).
 - Allowed only as a **direct statement of a function body** — not
   inside `if`, loops, `switch`, or nested blocks (`E0011`; the
-  conditional subset needs the runtime defer stack — still future).
+  conditional subset needs the runtime defer stack — still future,).
 - Arguments and method receivers are evaluated **at the defer
   statement** and captured (Go semantics).
 - Registered calls run at every exit — each `return` (after the return
@@ -421,7 +421,7 @@ multi-line templates are allowed; escapes and nested templates work.
 
 ### 3.4 `select`
 
-- `select { case let v = ch.recv: ... case ch.send(v): ... default: ... }`
+- `select { case let v = ch.recv(): ... case ch.send(v): ... default: ... }`
   waits for one **ready** arm — chosen randomly when several are
   ready — and runs its body; a receive arm's `let` binding is scoped
   to that arm.
@@ -483,7 +483,7 @@ Operators, highest precedence first:
   calls such as `util.helper(x)` (§1.1); struct and
   class fields (`p.x`, `u.name` — access-checked, `E0107`); methods
   called with parentheses (`a.push(v)`, `m.has(k)`, `m.delete(k)`,
-  `u.getName`); `super.field` and `super.method(...)` inside a class
+  `u.getName()`); `super.field` and `super.method(...)` inside a class
   (§2). Anything else is `E0216`.
 - Arrow functions (spec §5): `(a: int32, b: int32): int32 => { ... }`
   with a block body and explicit `return`, or `x => expr` with an
@@ -497,8 +497,8 @@ Operators, highest precedence first:
   anonymous-function syntax.
 - `await t` unwraps a `Task<T>` to `T`, suspending the current
   task until the spawned call finishes. It is a unary operator that
-  binds tighter than the binary ones (`await f + 1` is
-  `(await f) + 1`) and is valid only inside an `async` function and
+  binds tighter than the binary ones (`await f() + 1` is
+  `(await f()) + 1`) and is valid only inside an `async` function and
   only on a `Task<T>` (`E0011` otherwise). When the relevant
   `Context` is cancelled, `await` resumes immediately with the zero
   value of `T`.
@@ -545,7 +545,7 @@ types `[]T` (array, any nesting) and `map[K]V` (map; keys must be
 scalar in literals), pointer types `*T` (any element type, nesting
 allowed — `**Point`, `*[]int32`; `*void` is `E0006`), function types
 `function(T1..., Tn): R` (an empty
-parameter list is `function: void`; an omitted result means `void`),
+parameter list is `function(): void`; an omitted result means `void`),
 declared struct types (`Point`), generic instance types (`Box<int32>`
 — §2; instances are nominal and invariant, so `Box<int32>` and
 `Box<string>` are unrelated types), declared
@@ -576,7 +576,7 @@ The synthesized nominal types complete the core:
   printable (`E0213`) but compare field-wise like any struct.
 - **`Result<T, E>`** — success/failure values for error handling
   (spec §7). `Ok(v)` and `Error(msg)` construct one where a Result is
-  expected (`E0221` otherwise); `r.isOk`, `r.value`, `r.error`
+  expected (`E0221` otherwise); `r.isOk()`, `r.value()`, `r.error()`
   (and the fields `r.ok`, `r.value`, `r.error`) consume one.
   `Error` is a builtin alias of `string`, so `Result<float64, Error>`
   and `Result<float64, string>` are the same type, and `struct Error`
@@ -591,7 +591,7 @@ The synthesized nominal types complete the core:
   and is consumed by `await` (§4); `Channel<T>` is built by
   `Channel<T>([capacity])` and moves `T` values through
   `send`/`recv`/`close`/`isClosed`/`length`; `Context` comes from
-  `newContext([parent])` and carries `cancel`/`isCancelled`. All
+  `newContext([parent])` and carries `cancel()`/`isCancelled()`. All
   three are not printable (`E0213`), not conditions (`E0203`), and
   take no user methods (`E0216`).
 
@@ -618,10 +618,10 @@ Printing needs no module: the builtins `println(value)` and
 - `strconv` — `parseInt`, `parseInt64`, `parseFloat` return
   `Result<T, string>`; `formatInt(n, radix)` formats in bases 2–36.
 - `math` — 15 `float64` functions (`sqrt`, `floor`, `round` with JS
-  tie-breaking, `sin`/`cos`/`tan`, `log`, `pow`, `pi`, `e`...).
+  tie-breaking, `sin`/`cos`/`tan`, `log`, `pow`, `pi()`, `e()`...).
 - `errors` — `new(message)`, `message(e)`, `is(a, b)`; errors remain
   values (`Result`), never exceptions.
-- `os` — `args` (arguments after the program name), `exit(code)`,
+- `os` — `args()` (arguments after the program name), `exit(code)`,
   `getenv(name)`.
 - `filesystem` — `readFile` returns `Result<string, string>`;
   `writeFile`, `appendFile`, `exists`, `makeDir`, `remove` return
@@ -635,7 +635,7 @@ first-class values (`E0209`). A class or struct may share a module's
 name: the imported module wins for calls, the type wins when the
 module is not imported. Any keyword may appear as a member name after
 a dot (`errors.new`), following JavaScript's `obj.new` grammar.
-`jsgo run file.jsgo a b` passes `a b` to the program (`os.args`).
+`jsgo run file.jsgo a b` passes `a b` to the program (`os.args()`).
 
 ## 7. Reserved but unimplemented syntax
 

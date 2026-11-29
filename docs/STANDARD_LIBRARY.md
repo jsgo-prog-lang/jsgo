@@ -113,7 +113,7 @@ let n = strconv.parseInt("42");
 if (n.ok) {
     println(n.value + 1);   // 43
 } else {
-    println(n.error);
+    println(n.error());
 }
 ```
 
@@ -123,8 +123,8 @@ All functions take and return `float64` (no integer overloads yet).
 
 | Function | Signature | Notes |
 | --- | --- | --- |
-| `math.pi` | ` -> float64` | call syntax: `math.pi` |
-| `math.e` | ` -> float64` | |
+| `math.pi` | `() -> float64` | call syntax: `math.pi()` |
+| `math.e` | `() -> float64` | |
 | `math.sqrt` | `(x) -> float64` | |
 | `math.abs` | `(x) -> float64` | |
 | `math.floor` | `(x) -> float64` | |
@@ -151,8 +151,8 @@ string-valued today but the API is future-proof:
 
 | Function | Signature | Behaviour |
 | --- | --- | --- |
-| `os.args` | ` -> []string` | arguments after the program name (`jsgo run main.jsgo a b` → `["a", "b"]`) |
-| `os.exit` | `(code: int32) -> void` | terminates immediately; deferred calls do **not** run after it (running them would need the runtime defer stack) |
+| `os.args` | `() -> []string` | arguments after the program name (`jsgo run main.jsgo a b` → `["a", "b"]`) |
+| `os.exit` | `(code: int32) -> void` | terminates immediately; deferred calls do **not** run after it (running them would need the runtime defer stack,) |
 | `os.getenv` | `(name: string) -> string` | `""` when unset |
 
 ## Implemented: `filesystem`
@@ -188,8 +188,8 @@ POSIX lexical path manipulation (no filesystem access, `/` separators):
 
 | Function | Signature | Behaviour |
 | --- | --- | --- |
-| `time.now` | ` -> int64` | wall-clock Unix milliseconds (the `Date.now` shape) |
-| `time.monotonic` | ` -> int64` | nanoseconds since an arbitrary origin — measures elapsed time, never jumps with the wall clock |
+| `time.now` | `() -> int64` | wall-clock Unix milliseconds (the `Date.now()` shape) |
+| `time.monotonic` | `() -> int64` | nanoseconds since an arbitrary origin — measures elapsed time, never jumps with the wall clock |
 | `time.format` | `(ms: int64, layout: string) -> string` | UTC, strftime layout (`%Y`, `%m`, `%d`, `%H`, `%M`, `%S`...) |
 | `time.formatLocal` | `(ms: int64, layout: string) -> string` | same, in the host's local zone |
 | `time.sleep` | `(ms: int64) -> void` | parks the calling task for at least `ms` milliseconds; other tasks keep running, and `ms <= 0` returns without parking |
@@ -257,15 +257,15 @@ does not own, relocking it, or a negative wait-group counter.
 
 | Function | Signature | Behaviour |
 | --- | --- | --- |
-| `sync.waitGroup` | ` -> int32` | new wait group |
+| `sync.waitGroup` | `() -> int32` | new wait group |
 | `sync.wgAdd` | `(h: int32, delta: int32) -> void` | counter reaching 0 wakes every waiter |
 | `sync.wgDone` | `(h: int32) -> void` | `wgAdd(h, -1)` with the negative-counter fault |
 | `sync.wgWait` | `(h: int32) -> void` | parks until the counter is 0 (immediate when already 0) |
-| `sync.mutex` | ` -> int32` | new mutex |
+| `sync.mutex` | `() -> int32` | new mutex |
 | `sync.lock` | `(h: int32) -> void` | FIFO hand-off; relocking in the same task faults |
 | `sync.unlock` | `(h: int32) -> void` | grants ownership to the oldest waiter before waking it |
 | `sync.tryLock` | `(h: int32) -> bool` | `false` when already locked |
-| `sync.rwMutex` | ` -> int32` | new read/write mutex |
+| `sync.rwMutex` | `() -> int32` | new read/write mutex |
 | `sync.rwLock` / `sync.rwUnlock` | `(h: int32) -> void` | write side; writer priority — waiting writers keep readers out |
 | `sync.rwRLock` / `sync.rwRUnlock` | `(h: int32) -> void` | shared read side; woken readers re-check (a writer may have arrived) |
 | `sync.atomicLoadI32` / `atomicStoreI32` | `(*int32...) -> ...` | plain operations under the single-threaded v0.1 scheduler |
@@ -273,8 +273,8 @@ does not own, relocking it, or a negative wait-group counter.
 | `sync.atomicLoadI64` / `atomicStoreI64` / `atomicAddI64` | `(*int64...) -> ...` | 64-bit variants |
 
 ```jsgo
-let wg = sync.waitGroup;
-let m = sync.mutex;
+let wg = sync.waitGroup();
+let m = sync.mutex();
 sync.wgAdd(wg, 2);
 go worker(wg, m);
 go worker(wg, m);
@@ -300,13 +300,13 @@ The nine accessors are builtin methods on the `Json` value itself
 | --- | --- | --- |
 | `.get` | `(key: string) -> Json` | object member; missing key → undefined |
 | `.at` | `(i: int32) -> Json` | array element; out of range → undefined |
-| `.str` | ` -> string` | string payload; wrong kind → `""` |
-| `.num` | ` -> float64` | number payload; wrong kind → `0` |
-| `.bool` | ` -> bool` | boolean payload; wrong kind → `false` |
-| `.isNull` | ` -> bool` | `true` for `null` **and** undefined — "no value here" (JS `== null`) |
+| `.str` | `() -> string` | string payload; wrong kind → `""` |
+| `.num` | `() -> float64` | number payload; wrong kind → `0` |
+| `.bool` | `() -> bool` | boolean payload; wrong kind → `false` |
+| `.isNull` | `() -> bool` | `true` for `null` **and** undefined — "no value here" (JS `== null`) |
 | `.has` | `(key: string) -> bool` | object member present (objects only) |
-| `.len` | ` -> int32` | string length, array length, or object key count; other kinds → `0` |
-| `.keys` | ` -> []string` | object keys; other kinds → `[]` |
+| `.len` | `() -> int32` | string length, array length, or object key count; other kinds → `0` |
+| `.keys` | `() -> []string` | object keys; other kinds → `[]` |
 
 Rules and limits (all tested):
 
@@ -332,10 +332,10 @@ Rules and limits (all tested):
 
 ```jsgo
 let r = json.parse("{\"name\":\"Ada\"}");
-if (r.isOk) {
-    let j = r.value;
-    println(j.get("name").str);  // Ada
-    println(j.len);              // 1
+if (r.isOk()) {
+    let j = r.value();
+    println(j.get("name").str());  // Ada
+    println(j.len());              // 1
     println(json.stringify(j));    // {"name":"Ada"}
 }
 ```
@@ -365,8 +365,8 @@ it with an error.
 
 ```jsgo
 let lr = net.listen("127.0.0.1:0");
-if (lr.isOk) {
-    let h = lr.value;
+if (lr.isOk()) {
+    let h = lr.value();
     println(net.localAddr(h));  // e.g. 127.0.0.1:53411
     let cr = net.accept(h);         // parks until a client arrives
     ...
@@ -425,10 +425,10 @@ function handle(req: Request): Response {
         req.method + " " + req.path);
 }
 
-function main {
+function main() {
     let r = http.serve("127.0.0.1:8080", handle);
-    if (!r.isOk) {
-        println("serve failed: " + r.error);
+    if (!r.isOk()) {
+        println("serve failed: " + r.error());
     }
 }
 ```
@@ -467,12 +467,12 @@ Rules and limits (all tested):
 
 ```jsgo
 let h = database.open("data");
-if (!h.isOk) { println(h.error); return; }
-let s: int32 = h.value;
+if (!h.isOk()) { println(h.error()); return; }
+let s: int32 = h.value();
 database.put(s, "todos", "1", "write tests");
 let g = database.get(s, "todos", "1");
-println(g.value);                 // write tests
-println(database.list(s, "todos").value);  // ["1"]
+println(g.value());                 // write tests
+println(database.list(s, "todos").value());  // ["1"]
 ```
 
 ## Implemented: `testing`
@@ -486,8 +486,8 @@ hand-written driver works too:
 
 | Function | Signature | Behaviour |
 | --- | --- | --- |
-| `testing.run` | `(name: string, fn: function: void) -> void` | runs one test: prints `PASS  <name>` or `FAIL  <name>` plus the recorded message; nested runs fault |
-| `testing.finish` | ` -> void` | prints `<n> tests, <p> passed, <f> failed` and exits 1 when any test failed |
+| `testing.run` | `(name: string, fn: function(): void) -> void` | runs one test: prints `PASS  <name>` or `FAIL  <name>` plus the recorded message; nested runs fault |
+| `testing.finish` | `() -> void` | prints `<n> tests, <p> passed, <f> failed` and exits 1 when any test failed |
 | `testing.assert` | `(cond: bool, msg: string) -> void` | passes when `cond`, otherwise records `msg` and stops the test |
 | `testing.fail` | `(msg: string) -> void` | records `msg` and stops the test unconditionally |
 | `testing.equal` | `(got, want, msg: string) -> void` (both sides any stringifiable type) | type-dispatched like `json.stringify`: both sides are serialized and compared; on mismatch the message gains `got:`/`want:` lines |
@@ -507,15 +507,15 @@ Rules and limits (all tested):
   built the same way.
 
 ```jsgo
-function TestAdd {
+function TestAdd() {
     let sum: int64 = 2 + 3;
     testing.equal(sum, 5, "addition works");
     testing.assert(sum > 4, "sum is greater than four");
 }
 
-function main {
+function main() {
     testing.run("TestAdd", TestAdd);
-    testing.finish;
+    testing.finish();
 }
 ```
 
@@ -538,8 +538,8 @@ and are recorded as such rather than half-built.
 - Package names are lowercase, single-word where possible.
 - Functions are explicitly typed; no hidden global state.
 - Errors are returned as values: `Result<T, E>` with the contextual
-  `Ok(v)`/`Error(msg)` constructors and the `isOk`/`value`/
-  `error` methods (implemented); no
+  `Ok(v)`/`Error(msg)` constructors and the `isOk()`/`value()`/
+  `error()` methods (implemented); no
   exceptions. `Error` is a builtin alias of `string`; structured error
   types are still blocked because a `Result` payload needs a zero
   value and class references are never null (`E0201` on a class

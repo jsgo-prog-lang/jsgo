@@ -2,7 +2,7 @@
 
 Status: **implemented and tested.** Value semantics, immutable
 strings, reference-handle arrays/maps, user-visible pointers with
-`nil`, and a conservative mark–sweep collector
+`nil` (), and a conservative mark–sweep collector
 are implemented and tested. This document describes what the
 language guarantees today and what remains designed-but-deferred.
 
@@ -11,7 +11,7 @@ language guarantees today and what remains designed-but-deferred.
 - **Value types.** All primitive values (`bool`, integers, floats) are
   plain values copied on assignment, on argument passing, and on
   return. There is no aliasing and no observable sharing.
-- **Structs are values too**. Assigning,
+- **Structs are values too** (). Assigning,
   passing, or returning a struct copies its fields; writes to `q.x`
   after `let q = p;` never touch `p`. Structs are laid out as plain C
   structs — no heap allocation, no handles. Two caveats follow from
@@ -28,7 +28,7 @@ so mutations inside a method body do not escape it — unless
   converted strings are managed heap objects the collector reclaims
   when unreachable; **string literals are static C literals baked into
   the executable** — immortal, never collected.
-- **Arrays and maps are reference handles**. A
+- **Arrays and maps are reference handles** (). A
   `[]T` or `map[K]V` value is a handle to a heap structure: assigning
   or passing one copies the **handle**, and `push`, element
   assignment, `delete`, etc. are visible through every alias:
@@ -53,7 +53,7 @@ so mutations inside a method body do not escape it — unless
   class-typed `let` (`E0218`) and requires constructors to assign
   their class-typed fields (`E0210`). Instances are managed heap
   objects (`jsgo_class_new`) the collector reclaims when unreachable.
-- **Pointers and `nil`**. `*T` is a first-class
+- **Pointers and `nil`** (). `*T` is a first-class
   type for every element type; `nil` is only a `*T`-typed value and
   needs an expected type (assignment, annotation, argument, or a
   comparison against a typed pointer). `&x` takes the address of a
@@ -75,10 +75,10 @@ so mutations inside a method body do not escape it — unless
     `p == nil` / `p != nil` (pointer identity). There is no
     auto-dereference sugar — `p.f` on a `*T` is `E0216` with the help
     `(*p).f`.
-  - Pointer receivers (`function (p: *Point) m`) mutate the pointee;
+  - Pointer receivers (`function (p: *Point) m()`) mutate the pointee;
     receiver kinds match exactly at call sites, and classes reject
     `*C` receivers (class references are already pointers).
-- **Garbage collection**. The v0.1 collector is
+- **Garbage collection** (). The v0.1 collector is
   a **stop-the-world, single-threaded, conservative mark–sweep** over
   a registered heap, inside the embedded C runtime:
   - **Registry.** All runtime allocations (`jsgo_alloc`,

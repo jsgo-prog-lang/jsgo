@@ -1,7 +1,7 @@
 # JSGo Syntax
 
 Formal grammar of the implemented language, in EBNF. `[ ]` marks
-optionality, `{ }` repetition, `|` alternation, `` grouping.
+optionality, `{ }` repetition, `|` alternation, `()` grouping.
 
 ```ebnf
 file        = { import_decl } { decl } ;
@@ -40,7 +40,7 @@ access      = "public" | "private" | "protected" ;   (* default: public *)
 class_field = { access | "static" } IDENT ":" type ";" ;
 class_ctor  = [ access ] "constructor" "(" [ params ] ")" block ;
 class_method = { access | "static" | "abstract" } IDENT "(" [ params ] ")"
-               (block | ";") ;   (* ";" = an abstract signature only;
+               ( block | ";" ) ;   (* ";" = an abstract signature only;
                                       valid modifier combinations are
                                       checked: abstract needs an abstract
                                       class; static/abstract exclude each
@@ -80,7 +80,7 @@ stmt        = let_decl
             | defer_stmt | go_stmt
             | block ;
 
-let_decl    = ("let" | "const") (let_single | let_multi) ";" ;
+let_decl    = ( "let" | "const" ) ( let_single | let_multi ) ";" ;
 let_single  = IDENT [ ":" type ] [ "=" expr ] ;
 let_multi   = IDENT "," IDENT { "," IDENT } "=" expr_list ;
                                              (* types come from the initializer *)
@@ -90,7 +90,7 @@ simple_stmt = assign_stmt | incdec_stmt | expr_stmt ;
                                                 on both sides *)
 assign_stmt = lvalue assign_op expr
             | ident_list "=" expr_list ;      (* parallel assignment *)
-incdec_stmt = lvalue ("++" | "--") ;        (* sugar for += 1 / -= 1 *)
+incdec_stmt = lvalue ( "++" | "--" ) ;        (* sugar for += 1 / -= 1 *)
 expr_stmt   = expr ;
 lvalue      = "*" expr                        (* deref target: *p = v,
                                                  *p += v *)
@@ -101,21 +101,21 @@ expr_list   = expr { "," expr } ;
 defer_stmt  = "defer" expr ";" ;            (* expr must be a call *)
 go_stmt     = "go" expr ";" ;               (* expr must be a call:
                                                 go worker(arg) *)
-if_stmt     = "if" expr block [ "else" (if_stmt | block) ] ;
+if_stmt     = "if" expr block [ "else" ( if_stmt | block ) ] ;
 while_stmt  = "while" expr block ;
-for_stmt    = "for" [ "(" ] (";" | let_decl | simple_stmt ";")
+for_stmt    = "for" [ "(" ] ( ";" | let_decl | simple_stmt ";" )
               [ expr ] ";" [ simple_stmt ] [ ")" ] block
             | "for" IDENT "in" expr block ;   (* arrays only; maps have no iterator *)
                 (* the ")" pairs with the "("; the init clause is empty,
                    a let declaration, or an assignment / increment /
                    expression statement *)
 switch_stmt = "switch" [ "(" ] expr [ ")" ] "{" { case_arm } "}" ;
-case_arm    = ("case" expr { "," expr } | "default") ":" { stmt } ;
+case_arm    = ( "case" expr { "," expr } | "default" ) ":" { stmt } ;
 select_stmt = "select" "{" { select_arm } "}" ;
 select_arm  = "case" [ "let" IDENT "=" ] expr ":" { stmt }
             | "default" ":" { stmt } ;
                 (* arm expressions are channel operations only:
-                   'case let v = ch.recv:', 'case ch.send(v):' *)
+                   'case let v = ch.recv():', 'case ch.send(v):' *)
 return_stmt = "return" [ expr_list ] ";" ;
 break_stmt  = "break" ";" ;
 continue_stmt = "continue" ";" ;
@@ -123,11 +123,11 @@ continue_stmt = "continue" ";" ;
 expr        = or_expr ;
 or_expr     = and_expr { "||" and_expr } ;
 and_expr    = eq_expr { "&&" eq_expr } ;
-eq_expr     = rel_expr { ("==" | "!=") rel_expr } ;
-rel_expr    = add_expr { ("<" | "<=" | ">" | ">=") add_expr } ;
-add_expr    = mul_expr { ("+" | "-") mul_expr } ;
-mul_expr    = unary { ("*" | "/" | "%") unary } ;
-unary       = ("-" | "+" | "!" | "*" | "&" | "await") unary
+eq_expr     = rel_expr { ( "==" | "!=" ) rel_expr } ;
+rel_expr    = add_expr { ( "<" | "<=" | ">" | ">=" ) add_expr } ;
+add_expr    = mul_expr { ( "+" | "-" ) mul_expr } ;
+mul_expr    = unary { ( "*" | "/" | "%" ) unary } ;
+unary       = ( "-" | "+" | "!" | "*" | "&" | "await" ) unary
                                               (* *p dereference, &x
                                                  address-of; &*p folds to p;
                                                  await binds tighter than
@@ -151,7 +151,7 @@ primary     = INT | FLOAT | STRING | "true" | "false" | "nil"
             | "[" [ expr { "," expr } ] "]"        (* array literal *)
             | "{" [ expr ":" expr { "," expr ":" expr } ] "}" ; (* map literal *)
 
-arrow       = arrow_params [ ":" type ] "=>" (block | expr) ;
+arrow       = arrow_params [ ":" type ] "=>" ( block | expr ) ;
 arrow_params = "(" [ arrow_param { "," arrow_param } ] ")" | IDENT ;
 arrow_param = IDENT [ ":" type ] ;   (* annotation required except for a
                                         lone bare "(x)" or "x =>", typed
@@ -252,7 +252,7 @@ let same: *int32 = &*p;  // &*p folds to p
   (`function (p: *Point) shift(dx: int32) { ... }`) to mutate the
   pointee. Receiver kinds match exactly at call sites: call a pointer
   receiver on a `*T` (`pp.shift(10)`), a value receiver on a value
-  (`p.area`), writing `(*pp).m` or `(&x).m` when you must cross
+  (`p.area()`), writing `(*pp).m()` or `(&x).m()` when you must cross
   kinds (`E0201`). Classes reject `*C` receivers (`E0104`) — class
   references are already pointers.
 
@@ -276,13 +276,13 @@ p.y += 5;                   // compound field write
 Methods attach functions to a struct through a receiver:
 
 ```jsgo
-function (p: Point) area: int32 {
+function (p: Point) area(): int32 {
     return p.x * p.y;
 }
-println(p.area);      // method call
+println(p.area());      // method call
 ```
 
-A receiver may also be a pointer — `function (p: *Point) shift` —
+A receiver may also be a pointer — `function (p: *Point) shift()` —
 which mutates the pointee instead of a copy; see "Pointers and `nil`"
 above for the exact receiver-kind matching rules.
 
@@ -315,13 +315,13 @@ class User {
         this.id = id;
         this.name = name;
     }
-    public getName: string {
+    public getName(): string {
         return this.name;
     }
 }
 
 let u: User = new User(1, "ada");
-println(u.getName);
+println(u.getName());
 ```
 
 - Declaration: `class Name [extends Super] { members }`. Members are
@@ -338,7 +338,7 @@ println(u.getName);
   `E0103`; an inheritance cycle is `E0219`. A subclass instance is
   assignable to any superclass-typed variable (§5 assignability).
 - `super(...)` must be the first statement of a constructor when
-  written; otherwise a zero-argument `super` is inserted before the
+  written; otherwise a zero-argument `super()` is inserted before the
   body. A class without a constructor gets a synthesized one that
   chains up the hierarchy (a constructor-less subclass of a
   parameterized parent is `E0204`). `super.method(args)` calls the
@@ -366,24 +366,24 @@ inside an `abstract class`, `abstract` (signature only):
 ```jsgo
 class Counter {
     static count: int32;                  // one storage slot for all
-    constructor { }
-    static next: int32 {                // no receiver, no `this`
+    constructor() { }
+    static next(): int32 {                // no receiver, no `this`
         Counter.count = Counter.count + 1;
         return Counter.count;
     }
-    reset: void { Counter.count = 0; }  // instance method, same slot
+    reset(): void { Counter.count = 0; }  // instance method, same slot
 }
 
 abstract class Shape {
-    constructor { }
-    abstract area: int32;               // signature only: `;`
-    describe: string { return "shape"; }
+    constructor() { }
+    abstract area(): int32;               // signature only: `;`
+    describe(): string { return "shape"; }
 }
 
 class Circle extends Shape {
     r: int32;
-    constructor(r: int32) { super; this.r = r; }
-    public area: int32 { return this.r * 3; }
+    constructor(r: int32) { super(); this.r = r; }
+    public area(): int32 { return this.r * 3; }
 }
 ```
 
@@ -396,9 +396,9 @@ class Circle extends Shape {
   before `main` runs, may not be `void` (`E0201`), may not hold a
   class reference (`E0201` — nothing would initialize it), and may
   not shadow a visible field (`E0103`).
-- Static methods are called as `Counter.next` — never through an
-  instance (`c.next` is `E0216`), never as a non-static member
-  through the class name (`Counter.reset` is `E0216` with a hint).
+- Static methods are called as `Counter.next()` — never through an
+  instance (`c.next()` is `E0216`), never as a non-static member
+  through the class name (`Counter.reset()` is `E0216` with a hint).
   They have no receiver, so `this` and `super` are `E0011` inside
   them; access control, arity (`E0204`), and argument types
   (`E0201`) apply as usual. A static method and an instance method
@@ -408,13 +408,13 @@ class Circle extends Shape {
 - Static members do **not** take part in virtual dispatch or
   interface satisfaction: a class satisfying an interface only via a
   same-named static method is `E0204`.
-- `abstract class A { ... }` cannot be constructed (`new A` is
+- `abstract class A { ... }` cannot be constructed (`new A()` is
   `E0201`). Its abstract methods have no body and emit nothing; a
   **concrete** subclass must provide every inherited abstract method
   or the build fails with `E0204` at the class declaration. Override
   signature checks apply to abstract methods like any other (result
   mismatch `E0201`, visibility reduction `E0107`), and
-  `super.abstractMethod` is `E0011` — there is no parent
+  `super.abstractMethod()` is `E0011` — there is no parent
   implementation to call. Misplaced `static`/`abstract` (top level,
   in a struct, on a constructor, on a field, combined with each
   other, or an abstract method in a concrete class) is a targeted
@@ -440,15 +440,15 @@ interface AuditedUserRepository extends UserRepository {
 class MemoryRepo implements AuditedUserRepository {
     count: int32;
     lastAudit: string;
-    constructor { this.count = 0; this.lastAudit = "never"; }
+    constructor() { this.count = 0; this.lastAudit = "never"; }
     public findById(id: int32): User { return new User(id, "ada"); }
     public save(user: User): void { this.count = this.count + 1; }
 }
 
-let r: AuditedUserRepository = new MemoryRepo;   // class -> interface wrap
+let r: AuditedUserRepository = new MemoryRepo();   // class -> interface wrap
 println(r.count);                                 // property read
 r.lastAudit = "today";                            // property write
-println(r.findById(1).getName);                 // dynamic dispatch
+println(r.findById(1).getName());                 // dynamic dispatch
 ```
 
 - Declaration: `interface Name [extends A, B] { members }`. Each
@@ -492,7 +492,7 @@ println(r.findById(1).getName);                 // dynamic dispatch
 - An interface value is never null: a `let` without a value is
   `E0218`. Interfaces may not be printed (`E0213`), compared
   (`E0202`), used as conditions (`E0203`), or used as map keys
-  (`E0202`); `new I` is `E0201` and using the interface name as a
+  (`E0202`); `new I()` is `E0201` and using the interface name as a
   value is `E0209`.
 
 ## Generic declarations
@@ -511,11 +511,11 @@ struct Box<T> {
 }
 
 interface Container<T> {
-    get: T;
-    size: int32;
+    get(): T;
+    size(): int32;
 }
 
-function main {
+function main() {
     let a: int32 = ident<int32>(5);  // explicit type arguments
     let b = ident("hi");             // inferred: T = string
     let x = Box<int32>(42);          // constructor with arguments
@@ -541,14 +541,14 @@ function main {
   `f` vs `f<T>`). Bare template names in type positions and templates
   as values are `E0214`.
 - A receiver may name a materialized instance —
-  `function (b: Box<int32>) twice: int32 { ... }` — exactly like a
+  `function (b: Box<int32>) twice(): int32 { ... }` — exactly like a
   plain struct type; methods themselves cannot be generic. A receiver
   that is the bare template (`Box`, `*Box`) or reuses the template's
   own type parameter (`Box<T>`) is rejected with one targeted `E0011`
   (help: name a concrete instance); a misspelled argument like
   `Box<Bad>` stays an ordinary `E0104`.
 - `class IntBox implements Container<int32>` implements one
-  instantiation; `Container<int32>` as a constructor is `E0011`
+  instantiation; `Container<int32>()` as a constructor is `E0011`
   (interfaces have no implementation — construct with `new`).
 - Bodies are checked twice by design: once abstractly (a never-
   instantiated template still reports name and arity errors, while
@@ -563,12 +563,12 @@ Function types name a parameter list and an optional result:
 
 ```jsgo
 function(int32, string): bool     // two parameters, bool result
-function: void                  // no parameters, no result (void)
-function: int32                 // no parameters, int32 result
+function(): void                  // no parameters, no result (void)
+function(): int32                 // no parameters, int32 result
 function(function(int32): int32): int32   // a function parameter
 ```
 
-The parameter list may be empty (`function: void`); an omitted result
+The parameter list may be empty (`function(): void`); an omitted result
 means `void`. Function types are allowed anywhere a type is allowed:
 parameters, results, `let` annotations, struct fields, static fields,
 array element types, and map value types (but not map keys — see
@@ -652,7 +652,7 @@ x, y = y, x;                // parallel assignment (a real swap)
 let t: (int32, int32) = swap(3, 4);   // tuples may be annotated
 ```
 
-`return f;` forwards a call whose result list matches. All
+`return f();` forwards a call whose result list matches. All
 right-hand side values are evaluated before any target is written, so
 `a, b = b, a;` swaps. Notes: counts must match (`E0204`), component
 types must be assignable (`E0201`), a multi-value result in a
@@ -666,7 +666,7 @@ and user methods may not use a tuple receiver (`E0104`).
 
 ## `Result<T, E>`
 
-Error handling is values, not exceptions (spec §7).
+Error handling is values, not exceptions (spec §7,).
 `Result<T, E>` carries an `ok` tag, the value payload, and the error
 payload; `Ok(v)` and `Error(msg)` are **contextual constructors** —
 they type only where a Result is expected:
@@ -680,19 +680,19 @@ function divide(a: float64, b: float64): Result<float64, Error> {
 }
 
 let r = divide(2.0, 0.0);
-if !r.isOk {
-    println(r.error);
+if !r.isOk() {
+    println(r.error());
 }
-println(divide(6.0, 3.0).value);
+println(divide(6.0, 3.0).value());
 ```
 
 `Error` is a builtin alias of `string` (so `struct Error` is `E0103`);
 the fields `r.ok`, `r.value`, `r.error` are directly readable and the
-methods `r.isOk`, `r.value`, `r.error` are builtin (lowered as
+methods `r.isOk()`, `r.value()`, `r.error()` are builtin (lowered as
 field reads — no user method may be declared on a Result receiver,
 `E0104`). `Ok`/`Error` without a Result expectation is `E0221`;
-payload mismatch is `E0201`; `value` on a failed Result yields the
-zero value of `T` — check `isOk` first.
+payload mismatch is `E0201`; `value()` on a failed Result yields the
+zero value of `T` — check `isOk()` first.
 
 ## `?` (Result propagation)
 
@@ -733,7 +733,7 @@ expression that cannot be converted to a string is `E0208`.
 order, after the return value is evaluated:
 
 ```jsgo
-function main {
+function main() {
     defer println("cleanup 1");
     defer println("cleanup 2");
     println("body");
@@ -744,7 +744,7 @@ function main {
 The deferred expression must be a call (`E0011`), and `defer` is
 allowed only as a **direct statement of the function body** — not
 inside `if`, loops, `switch`, or nested blocks (`E0011`; the
-conditional subset needs the runtime defer stack — still future). Arguments
+conditional subset needs the runtime defer stack — still future,). Arguments
 and method receivers are evaluated **at the defer statement** and
 captured (Go semantics: later mutations of a captured variable are not
 visible to the deferred call).
@@ -767,8 +767,8 @@ import "./util.jsgo";                       // pull in, no bindings
 import { helper, Point as P } from "./util.jsgo";
 import * as util from "./util.jsgo";
 
-function main {
-    println(helper);       // bare println: no import needed
+function main() {
+    println(helper());       // bare println: no import needed
     let p: P = P(1, 2);     // aliases work in type positions
     println(util.add(2, 3)); // file-scoped namespace call
 }
@@ -809,7 +809,7 @@ An imported module is a member-access base — never a value:
 ```jsgo
 import "strings";
 import "os";
-function main {
+function main() {
     println(strings.contains("abc", "b"));
     defer os.exit(0);          // module calls may be deferred
 }
@@ -846,13 +846,13 @@ and the call yields a `Task<T>`.
 async function square(n: int32): int32 {
     return n * n;
 }
-async function run: int32 {
+async function run(): int32 {
     let t: Task<int32> = square(7);  // task already running
     let v: int32 = await t;          // suspend until it finishes
     return v;
 }
-function main {
-    go run;                        // spawn a named call
+function main() {
+    go run();                        // spawn a named call
 }
 ```
 
@@ -873,13 +873,13 @@ pointing at `Channel<T>`):
 
 ```jsgo
 let ch: Channel<int32> = Channel<int32>(8);   // buffered
-let pipe: Channel<string> = Channel<string>; // unbuffered
+let pipe: Channel<string> = Channel<string>(); // unbuffered
 ch.send(42);
-let v: int32 = ch.recv;   // blocks; yields the zero value once the
+let v: int32 = ch.recv();   // blocks; yields the zero value once the
                             // channel is closed and drained
-ch.close;                 // send on closed: runtime error
-let open: bool = ch.isClosed;
-let n: int32 = ch.length;
+ch.close();                 // send on closed: runtime error
+let open: bool = ch.isClosed();
+let n: int32 = ch.length();
 ```
 
 `select` waits for one arm to be ready (random among the ready ones),
@@ -887,7 +887,7 @@ or runs `default` immediately when nothing is ready:
 
 ```jsgo
 select {
-case let v = ch.recv:     // receive into a bound variable
+case let v = ch.recv():     // receive into a bound variable
     println(v);
 case ch.send(v):            // send
     println("sent");
@@ -905,10 +905,10 @@ argument it becomes that task's context, and a cancelled context
 resumes `await` with the zero value:
 
 ```jsgo
-let ctx: Context = newContext;      // or newContext(parent)
+let ctx: Context = newContext();      // or newContext(parent)
 let t: Task<int32> = worker(ctx);
-ctx.cancel;
-let stopped: bool = ctx.isCancelled;
+ctx.cancel();
+let stopped: bool = ctx.isCancelled();
 ```
 
 The program exits when every task has finished; if every live task is
@@ -917,7 +917,7 @@ parked, the runtime reports `jsgo: deadlock: all tasks are parked`.
 ## Command-line arguments
 
 `jsgo run file.jsgo a b` compiles `file.jsgo` and runs it with `a b`
-as its program arguments — `os.args` returns them after the program
+as its program arguments — `os.args()` returns them after the program
 name. Put `--` before the program's own flags
 (`jsgo run file.jsgo -- -v`); everything after `--` is passed
 through. `jsgo build` takes at most one file argument and rejects

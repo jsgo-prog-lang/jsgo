@@ -81,7 +81,7 @@ let q: *int32 = nil;    // nil: only a *T value, needs an expected type
 - **Pointer receivers.** `function (p: *Point) m(...)` is legal on
   structs and mutates the pointee (the value-receiver copy rule, applies only to `(p: Point)`). Receiver kinds match exactly:
   a value receiver is called on values, a pointer receiver only on
-  `*T` (`E0201` on mismatch — write `(*q).m` or `(&x).m`
+  `*T` (`E0201` on mismatch — write `(*q).m()` or `(&x).m()`
   explicitly). Classes reject `*C` receivers (`E0104`): class
   references are already pointers.
 
@@ -107,7 +107,7 @@ p.x = 10;              // field read/write; chains: p.inner.v
   `q.x` do not affect `p`. Arrays and maps inside a struct are still
   handles — copying the struct copies the handles, not the buffers.
 - Methods receive a **copy** of the receiver (Go value-receiver
-  semantics); mutation through a method needs a **pointer
+  semantics,); mutation through a method needs a **pointer
   receiver** — `function (p: *Point) m(...)` (below).
 - **Value equality**: `==`/`!=` on two identical non-interface
   struct types compare **field by field, deeply** — scalars by value,
@@ -138,7 +138,7 @@ class User {
         this.id = id;
         this.name = name;
     }
-    public getName: string { return this.name; }
+    public getName(): string { return this.name; }
 }
 
 let u: User = new User(1, "ada");   // heap reference, never null
@@ -174,7 +174,7 @@ let u: User = new User(1, "ada");   // heap reference, never null
   and may not reduce visibility (`E0107`). Constructors are never
   virtual and never inherited by name: `new C(...)` always runs `C`'s
   constructor, which chains `super(...)` explicitly (first statement)
-  or by an inserted zero-argument `super`.
+  or by an inserted zero-argument `super()`.
 - **Identity equality:** `==`/`!=` compare references when one side's
   class is assignable to the other's (`classIdentity`, checked before
   nominal equality); unrelated class types are `E0202`, and comparing
@@ -189,7 +189,7 @@ let u: User = new User(1, "ada");   // heap reference, never null
   namespace — a static field never appears in the instance layout,
   and a static method never enters the method table (no virtual
   dispatch, no interface satisfaction). The class name used in
-  `C.m` / `C.f` position resolves to the declaring class walking up
+  `C.m()` / `C.f` position resolves to the declaring class walking up
   the superclass chain; the class name there is a *type*, not a value
   (`let x = C;` is still `E0209`). Static fields are zero-initialized
   before `main`, may not be `void` (`E0201`) or hold a class
@@ -201,7 +201,7 @@ let u: User = new User(1, "ada");   // heap reference, never null
   class.
 - **Abstract classes**: an `abstract` class marks methods
   whose signature has no body. The type is never constructible
-  (`new A` → `E0201`) but is a normal class type for assignment,
+  (`new A()` → `E0201`) but is a normal class type for assignment,
   parameters, and interface satisfaction. Its abstract signatures
   take part in override checking exactly like concrete ones (result
   mismatch `E0201`, arity `E0204`, visibility `E0107`), and a
@@ -224,7 +224,7 @@ interface AuditedRepo extends UserRepository {
 
 class MemoryRepo implements AuditedRepo { ... }
 
-let r: AuditedRepo = new MemoryRepo;   // implicit wrap
+let r: AuditedRepo = new MemoryRepo();   // implicit wrap
 let u: UserRepository = r;               // widening, re-stamped
 ```
 
@@ -276,7 +276,7 @@ let u: UserRepository = r;               // widening, re-stamped
   share the static class's root-first prefix.
 - **No null interface value:** an interface-typed `let` without a
   value is `E0218`, and an interface-typed field must be assigned by
-  a top-level `this.f = ...;` in its constructor (`E0210`). `new I`
+  a top-level `this.f = ...;` in its constructor (`E0210`). `new I()`
   is `E0201` (an interface is not constructible).
 - **Restrictions:** interfaces are not comparable (`E0202`), not
   printable (`E0213`), not valid conditions (`E0203`), and not valid
@@ -336,7 +336,7 @@ A function type spells a parameter list and an optional result:
 
 ```jsgo
 function(int32, string): bool
-function: void          // empty parameter list; omitted result = void
+function(): void          // empty parameter list; omitted result = void
 function(function(int32): int32): int32
 ```
 
@@ -420,8 +420,8 @@ function divide(a: float64, b: float64): Result<float64, Error> {
 - A **result list** `(A, B)` names a tuple of its components:
   nominal, identified by the canonical spelling of its component
   types (`(int32, string)`). Components may be any non-`void` type.
-  `return a, b;` builds one, `return f;` forwards a matching one,
-  `let a, b = f;` and `a, b = f;` split one into its components
+  `return a, b;` builds one, `return f();` forwards a matching one,
+  `let a, b = f();` and `a, b = f();` split one into its components
   (field reads, after **all** right-hand side values are evaluated —
   so `a, b = b, a;` swaps). Counts must match (`E0204`), component
   types must be assignable (`E0201`), and a tuple in any
@@ -435,10 +435,10 @@ function divide(a: float64, b: float64): Result<float64, Error> {
 - **`Result<T, E>`** has fields `ok: bool`, `value: T`, `error: E`.
   `Ok(v)`/`Error(msg)` type only where the expected type is that
   Result (`E0221` otherwise; payload mismatch `E0201`; arity `E0204`).
-  Consumption is explicit: `r.isOk` (bool), `r.value` (T),
-  `r.error` (E) — builtin methods lowered as field reads; the
-  fields read directly too. `value` on a failed Result is the zero
-  value of `T` (documented; gate on `isOk`).
+  Consumption is explicit: `r.isOk()` (bool), `r.value()` (T),
+  `r.error()` (E) — builtin methods lowered as field reads; the
+  fields read directly too. `value()` on a failed Result is the zero
+  value of `T` (documented; gate on `isOk()`).
 - `Error` is a **builtin alias of `string`**: `Result<float64,
   Error>` and `Result<float64, string>` are the same type (the
   canonical name resolves the alias), and `struct Error` / `class
@@ -458,7 +458,7 @@ async function square(n: int32): int32 { return n * n; }
 
 let t: Task<int32> = square(7);              // an async call yields Task<T>
 let ch: Channel<int32> = Channel<int32>(8);  // builtin construction
-let ctx: Context = newContext;             // root context
+let ctx: Context = newContext();             // root context
 ```
 
 - **`Task<T>`** is produced only by calling an `async` function — the
@@ -466,21 +466,21 @@ let ctx: Context = newContext;             // root context
   allowed: `Task<void>`). Direct construction is `E0011` ("tasks are
   produced by calling an async function"), `Channel`/`Task` are
   reserved top-level names (`E0103`), and a task has **no methods**:
-  any `t.foo` is `E0216` with a help pointing at `await t`, which
+  any `t.foo()` is `E0216` with a help pointing at `await t`, which
   unwraps `Task<T>` to `T` — only inside an async function and only
   on a `Task` (`E0011` otherwise).
-- **`Channel<T>`** is a builtin handle built by `Channel<T>`
+- **`Channel<T>`** is a builtin handle built by `Channel<T>()`
   (unbuffered) or `Channel<T>(n)` (buffer capacity `int32`): exactly
   one type argument (`E0214`; a missing one is `E0011` with the
   spelling in the help), the element type may not be `void`
   (`E0201`), and other argument counts are `E0204`. Its fixed method
-  set is `.send(v)` (one argument assignable to `T`), `.recv`
-  (→ `T`), `.close`, `.isClosed` (→ `bool`), `.length`
+  set is `.send(v)` (one argument assignable to `T`), `.recv()`
+  (→ `T`), `.close()`, `.isClosed()` (→ `bool`), `.length()`
   (→ `int32`); any other method is `E0216` listing them.
-- **`Context`** is a builtin token type built by `newContext`
+- **`Context`** is a builtin token type built by `newContext()`
   (root) or `newContext(parent)` (one `Context` argument; `Context(...)`
-  as a constructor is `E0011`). Its method set is `.cancel` and
-  `.isCancelled` (→ `bool`); a `nil` Context is a valid,
+  as a constructor is `E0011`). Its method set is `.cancel()` and
+  `.isCancelled()` (→ `bool`); a `nil` Context is a valid,
   never-cancelled root. Passed as a task's **first argument** it
   becomes that task's context (`go worker(ctx)`), which is how `await`
   resumes with the zero value on cancellation.
@@ -496,9 +496,9 @@ let ctx: Context = newContext;             // root context
   checked against the initializer.
 - Parameters and results are never inferred; they are always written.
 - Inference never binds a multi-value result implicitly: `let only =
-  pair;` where `pair` returns `(int32, string)` is `E0220`. List
-  the variables (`let a, b = pair;`) or annotate the tuple
-  (`let t: (int32, string) = pair;`). A `Result`, unlike a tuple,
+  pair();` where `pair` returns `(int32, string)` is `E0220`. List
+  the variables (`let a, b = pair();`) or annotate the tuple
+  (`let t: (int32, string) = pair();`). A `Result`, unlike a tuple,
   is an ordinary single value and binds normally
   (`let r = divide(...)`).
 - Generic calls infer **type arguments** alongside the value type:

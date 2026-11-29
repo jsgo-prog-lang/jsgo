@@ -5,7 +5,7 @@ task on a single OS thread today; an M:N worker pool is the next
 step. `go`, `async`, `await`, and
 `select` are live syntax; `chan` stays reserved with an `E0020` help
 that points at `Channel<T>`, and `range` waits for a later phase.
-Timer deadlines and descriptor `poll` waits joined the park/
+Timer deadlines and descriptor `poll()` waits joined the park/
 resume sources, backing `time.sleep`, `net`, and `http.serve`.
 
 ## Core decision: one scheduler, two syntaxes
@@ -39,7 +39,7 @@ two separate systems. There is one task model and one scheduler:
   `accept`/`read`/`write` with nothing ready suspend the current task
   and hand control to the scheduler, which runs ready tasks until none
   remain. When only timers and descriptor waits remain, the scheduler
-  fires due timers, then `poll`s the registered descriptors with a
+  fires due timers, then `poll()`s the registered descriptors with a
   timer-bounded timeout instead of reporting a deadlock.
 - **Entry point.** `main` runs synchronously as task 0 inside the
   scheduler — which is exactly why an `async main` is `E0500`. The
@@ -78,8 +78,8 @@ two separate systems. There is one task model and one scheduler:
 - Constructed with the builtin `Channel<T>(capacity)`; an omitted
   capacity is 0 (unbuffered). `chan` is reserved and never becomes
   syntax — the `E0020` help points at `Channel<T>`.
-- Method set: `ch.send(v)`, `ch.recv: T`, `ch.close`,
-  `ch.isClosed: bool`, `ch.length: int32`.
+- Method set: `ch.send(v)`, `ch.recv(): T`, `ch.close()`,
+  `ch.isClosed(): bool`, `ch.length(): int32`.
 - Semantics: `send` blocks when the buffer is full; `recv` on a closed
   and drained channel yields the zero value immediately; `send` on a
   closed channel and a double `close` are runtime errors; the runtime
@@ -91,7 +91,7 @@ two separate systems. There is one task model and one scheduler:
 
 ```
 select {
-case let v = ch.recv:   // receive into a bound variable
+case let v = ch.recv():   // receive into a bound variable
     ...
 case ch.send(x):          // send
     ...

@@ -13,7 +13,7 @@ programs.
 Create a file `hello.jsgo`:
 
 ```jsgo
-function main {
+function main() {
     println("Hello, JSGo!");
 }
 ```
@@ -30,7 +30,7 @@ Output:
 Hello, JSGo!
 ```
 
-`function main` is the program entry point. `println` prints a value
+`function main()` is the program entry point. `println` prints a value
 followed by a newline. Every statement ends with `;`.
 
 ---
@@ -38,7 +38,7 @@ followed by a newline. Every statement ends with `;`.
 ## 2. Variables and constants
 
 ```jsgo
-function main {
+function main() {
     let x: int32 = 10;          // mutable variable with type annotation
     let y = 20;                 // type inferred (int32)
     const pi: float64 = 3.14;   // immutable constant
@@ -86,7 +86,7 @@ Regular strings use double quotes with escapes `\n \t \r \0 \" \\`.
 **Template literals** use backticks and `${...}` interpolation:
 
 ```jsgo
-function main {
+function main() {
     let name = "world";
     let n = 42;
     println(`hello ${name}, n=${n}`);       // hello world, n=42
@@ -210,7 +210,7 @@ function greet(name: string): void {
     println("Hello, " + name);
 }
 
-function main {
+function main() {
     println(add(2, 3));   // 5
     greet("JSGo");
 }
@@ -218,7 +218,7 @@ function main {
 
 - Parameters and return types are explicit.
 - A function with no return type returns `void`.
-- Functions may return multiple values: `function f: (int32, string)`.
+- Functions may return multiple values: `function f(): (int32, string)`.
 
 ### Arrow functions
 
@@ -262,7 +262,7 @@ println(m.length);           // 2
 ```
 
 Map keys must be scalars. Reading a missing key is a runtime error —
-check with `.has` first.
+check with `.has()` first.
 
 ---
 
@@ -275,14 +275,14 @@ struct Point {
 }
 
 // Method with value receiver
-function (p: Point) distance: float64 {
+function (p: Point) distance(): float64 {
     return Math.sqrt(p.x * p.x + p.y * p.y);
 }
 
-function main {
+function main() {
     let p = Point(3.0, 4.0);   // positional constructor
     println(p.x);               // 3
-    println(p.distance);      // 5
+    println(p.distance());      // 5
     p.x = 10.0;                 // field write
 }
 ```
@@ -300,7 +300,7 @@ class Animal {
     constructor(name: string) {
         this.name = name;
     }
-    speak: string {
+    speak(): string {
         return this.name + " makes a sound";
     }
 }
@@ -309,16 +309,16 @@ class Dog extends Animal {
     constructor(name: string) {
         super(name);
     }
-    speak: string {
+    speak(): string {
         return this.name + " barks";
     }
 }
 
-function main {
+function main() {
     let d = new Dog("Rex");
-    println(d.speak);   // Rex barks
+    println(d.speak());   // Rex barks
     let a: Animal = d;    // upcast
-    println(a.speak);   // Rex barks (virtual dispatch)
+    println(a.speak());   // Rex barks (virtual dispatch)
 }
 ```
 
@@ -333,18 +333,18 @@ function main {
 ```jsgo
 interface Greeter {
     name: string;
-    greet: string;
+    greet(): string;
 }
 
 class Person implements Greeter {
     name: string;
     constructor(name: string) { this.name = name; }
-    greet: string { return "Hi, " + this.name; }
+    greet(): string { return "Hi, " + this.name; }
 }
 
-function main {
+function main() {
     let g: Greeter = new Person("Ada");
-    println(g.greet);   // Hi, Ada
+    println(g.greet());   // Hi, Ada
     println(g.name);      // Ada
 }
 ```
@@ -361,7 +361,7 @@ the interface, even without `implements`.
 ```jsgo
 enum Color { Red; Green; Blue; }
 
-function main {
+function main() {
     let c = Color.Red;          // 0
     println(c);                 // 0
     if (c == Color.Red) { println("red"); }
@@ -385,7 +385,7 @@ function describe(s: Shape): string {
     return "?";
 }
 
-function main {
+function main() {
     println(describe(Shape.Circle(1.5)));   // circle r=1.5
     println(describe(Shape.Rect(2.0, 3.0)));// rect area=6
     println(describe(Shape.Point));          // point
@@ -424,12 +424,12 @@ function divide(a: float64, b: float64): Result<float64, string> {
     return Ok(a / b);
 }
 
-function main {
+function main() {
     let r = divide(10.0, 2.0);
-    if (r.isOk) {
-        println(r.value);   // 5
+    if (r.isOk()) {
+        println(r.value());   // 5
     } else {
-        println(r.error);
+        println(r.error());
     }
 }
 ```
@@ -451,7 +451,7 @@ function parseOrZero(s: string): Result<int32, string> {
 ## 14. Pointers and nil
 
 ```jsgo
-function main {
+function main() {
     let x: int32 = 5;
     let p: *int32 = &x;     // address-of
     *p = 10;                // dereference write
@@ -479,7 +479,7 @@ struct Box<T> {
     value: T;
 }
 
-function main {
+function main() {
     println(identity<int32>(42));   // explicit type arg
     println(identity("hi"));        // inferred: T = string
 
@@ -497,13 +497,13 @@ Generics are unconstrained (`<T>`) and monomorphized at compile time.
 ### async / await
 
 ```jsgo
-async function fetch: int32 {
+async function fetch(): int32 {
     time.sleep(100);
     return 42;
 }
 
-function main {
-    let t = fetch;       // spawns a Task<int32>
+function main() {
+    let t = fetch();       // spawns a Task<int32>
     let v = await t;       // 42
     println(v);
 }
@@ -516,7 +516,7 @@ function worker(n: int32): void {
     println("worker " + string(n));
 }
 
-function main {
+function main() {
     go worker(1);
     go worker(2);
     time.sleep(50);
@@ -528,7 +528,7 @@ function main {
 ```jsgo
 let ch = Channel<int32>(2);   // buffered, capacity 2
 ch.send(10);
-let v = ch.recv;            // 10
+let v = ch.recv();            // 10
 println(v);
 ```
 
@@ -536,7 +536,7 @@ println(v);
 
 ```jsgo
 select {
-    case let v = ch.recv:
+    case let v = ch.recv():
         println(v);
     case ch.send(5):
         println("sent");
@@ -550,7 +550,7 @@ select {
 ## 17. Defer
 
 ```jsgo
-function main {
+function main() {
     defer println("cleanup");   // runs at function exit
     println("work");
 }
@@ -590,7 +590,7 @@ function handler(req: Request): Response {
     return Response(404, {}, "not found");
 }
 
-function main {
+function main() {
     let r = http.serve(":8080", handler);
     println(r);
 }
