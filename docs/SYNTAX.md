@@ -711,6 +711,22 @@ function parseOrZero(s: string): Result<int32, string> {
 }
 ```
 
+## Template literals
+
+Backtick strings with `${...}` interpolation (ES6-style). Each
+interpolated expression is converted to a string with `string(...)`:
+
+```jsgo
+let name = "world";
+let n = 42;
+println(`hello ${name}, n=${n}`);
+println(`sum = ${1 + 2}`);
+```
+
+Templates may span multiple lines; escapes `\n \t \r \0 \\ \` \$`
+are recognised; nested templates are supported. An interpolated
+expression that cannot be converted to a string is `E0208`.
+
 ## `defer`
 
 `defer call(args);` registers a call to run at function exit, in LIFO
@@ -926,9 +942,10 @@ Reserved for planned features (using them raises `E0020` with a
 planned-release note): `chan` (the help points at `Channel<T>`),
 `range`, and `enum type`.
 
-Reserved non-keyword syntax: backtick template strings (`E0020`). The
-`=>` arrow operator is implemented (see "Arrow functions and function
-types" above).
+Reserved non-keyword syntax: none remaining for template strings —
+backtick template literals with `${...}` interpolation are implemented
+(see "Template literals" below). The `=>` arrow operator is implemented
+(see "Arrow functions and function types" above).
 
 ## Deliberately not in the grammar (v0.2)
 

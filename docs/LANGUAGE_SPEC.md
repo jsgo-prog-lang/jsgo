@@ -390,6 +390,12 @@ default: ...             // optional: runs when nothing is ready
   arm returns satisfies the missing-return check; without `default` it
   does not.
 
+### 3.6 Template literals
+
+Backtick strings with `${expr}` interpolation. Each interpolated
+expression is converted to `string` (numbers, bools and strings);
+multi-line templates are allowed; escapes and nested templates work.
+
 ### 3.2 `defer`
 
 - `defer f(args);` registers the call for function exit. The target
@@ -636,8 +642,8 @@ a dot (`errors.new`), following JavaScript's `obj.new` grammar.
 The following are reserved keywords. Using them produces a targeted
 `E0020` diagnostic with a planned-release note, never a silent misparse or
 a confusing cascade: `chan` (the help points at `Channel<T>`),
-`range`, `type`. `enum` is now implemented (see §3.4). Template strings (backticks) are likewise
-reserved (`E0020`). `func`, the former spelling of `function`, also
+`range`, `type`. `enum` is now implemented (see §3.4). Backtick template
+literals with `${...}` interpolation are implemented (see §3.6). `func`, the former spelling of `function`, also
 stays reserved: it always produces a targeted error with a `function`
 help (`E0010` in declaration position, `E0006` in type position).
 `package` is no longer part of the language and stays reserved the
